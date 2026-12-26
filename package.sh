@@ -9,14 +9,19 @@ package=$2
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+# Waits longer after every attempt, because the server sometimes refuses connections for a while.
+download() {
+  curl --fail --silent --show-error --location --retry 7 --retry-all-errors --output "$2" "$1"
+}
+
 # Keeps only the part of an extract that lies within the border. One download at a time is enough for the disk and the server.
 clip() {
-  curl --fail --silent --show-error --location --retry 3 --output "$work/source.osm.pbf" "$1"
+  download "$1" "$work/source.osm.pbf"
   osmium extract --no-progress --strategy smart --polygon "$work/border.geojson" --output "$2" "$work/source.osm.pbf"
   date=$(osmium fileinfo --get header.option.osmosis_replication_timestamp "$work/source.osm.pbf")
 }
 
-curl --fail --silent --show-error --location --retry 3 --output "$work/index.json" https://download.geofabrik.de/index-v1.json
+download https://download.geofabrik.de/index-v1.json "$work/index.json"
 python areas.py "$work/index.json" "$area" "$work/border.geojson" > "$work/sources.txt"
 
 mkdir "$work/parts"
