@@ -6,15 +6,18 @@ GitHub Actions baut am dritten Tag jedes Monats alle Pakete und veröffentlicht 
 
 ## Selbst bauen
 
-Nötig sind [osmium-tool](https://osmcode.org/osmium-tool/), Python und etwa 4 GB Speicher, für große Gebiete mehr.
+Nötig sind [osmium-tool](https://osmcode.org/osmium-tool/), jq, Python und etwa 4 GB Speicher, für große Gebiete mehr. `download.sh` lädt gut 13 GB.
 
 ```sh
 pip install -r requirements.txt
 python -m unittest
-./package.sh saarland saarland.zip
+./download.sh sources
+./package.sh sources saarland saarland.zip
 ```
 
-[areas.py](areas.py) findet die nötigen Auszüge, [package.sh](package.sh) lädt sie und schneidet sie zu, [build.py](build.py) schreibt das Paket. Dort steht auch, wie es aufgebaut ist.
+[download.sh](download.sh) lädt jeden Auszug aus [sources.txt](sources.txt) genau einmal, denn Geofabrik [bittet darum](https://blog.geofabrik.de/index.php/2025/09/10/download-responsibly/), dieselbe Datei nicht mehrfach zu laden. [areas.py](areas.py) wählt aus, was ein Gebiet davon braucht, [package.sh](package.sh) schneidet es zu, [build.py](build.py) schreibt das Paket. Dort steht auch, wie es aufgebaut ist.
+
+Kommt ein Gebiet dazu, müssen in `sources.txt` auch alle seine Nachbarn stehen. Sonst fehlt dort der Streifen.
 
 ## Lizenz der Daten
 

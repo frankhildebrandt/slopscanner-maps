@@ -3,12 +3,13 @@
 Usage: python areas.py <index-v1.json> <area> <border.geojson>
 Needs `pip install shapely`. The index is https://download.geofabrik.de/index-v1.json, and an area is an id in it.
 
-Writes the outline of the area with a strip of its neighbors around it, and prints the address of every extract that has
-a part of it.
+Writes the outline of the area with a strip of its neighbors around it, and prints every extract in sources.txt that has a
+part of it.
 """
 import json
 import sys
 from math import cos, radians
+from pathlib import Path
 
 import shapely
 from shapely.geometry import mapping, shape
@@ -16,16 +17,16 @@ from shapely.geometry import mapping, shape
 STRIP_KM = 15
 KM_PER_DEGREE = 111.2
 
-COMBINED = {"alps", "dach", "britain-and-ireland"}
+SOURCES = Path(__file__).with_name("sources.txt")
 
 
 def main(index, area, border_file):
     with open(index) as file:
-        extracts = [extract for extract in json.load(file)["features"] if extract["geometry"]]
-    border = with_strip(outline(next(extract for extract in extracts if extract["properties"]["id"] == area)))
+        extracts = {extract["properties"]["id"]: extract for extract in json.load(file)["features"]}
+    border = with_strip(outline(extracts[area]))
     with open(border_file, "w") as file:
         json.dump({"type": "Feature", "properties": {}, "geometry": mapping(border)}, file)
-    print("\n".join(sources(extracts, border)))
+    print("\n".join(near(SOURCES.read_text().split(), extracts, border)))
 
 
 def outline(extract):
@@ -39,11 +40,8 @@ def with_strip(area):
     return shapely.transform(wide, lambda points: points / scale)
 
 
-def sources(extracts, border):
-    """The smallest extracts are enough. Those in COMBINED only repeat what others have."""
-    divided = {extract["properties"].get("parent") for extract in extracts} | COMBINED
-    smallest = [extract for extract in extracts if extract["properties"]["id"] not in divided]
-    return [extract["properties"]["urls"]["pbf"] for extract in smallest if outline(extract).intersects(border)]
+def near(names, extracts, border):
+    return [name for name in names if outline(extracts[name]).intersects(border)]
 
 
 if __name__ == "__main__":

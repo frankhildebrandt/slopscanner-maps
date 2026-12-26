@@ -11,13 +11,28 @@ permissions:
 concurrency: packages
 
 jobs:
+  # Geofabrik offers its extracts for free and asks not to download the same file again and again. So one job gets them for all.
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install --yes osmium-tool
+      - run: ./download.sh sources
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sources
+          path: sources
+          compression-level: 0
+          retention-days: 3
+
   build:
+    needs: download
     runs-on: ubuntu-latest
     strategy:
       # Then only the failed packages have to be run again.
       fail-fast: false
-      # Geofabrik offers its extracts for free, so only a few are downloaded at the same time.
-      max-parallel: 3
       matrix:
         area:
           - switzerland
@@ -52,12 +67,16 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install --yes osmium-tool
       - run: pip install --requirement requirements.txt
       - run: python -m unittest
-      - run: ./package.sh "$AREA" "$AREA.zip"
+      - uses: actions/download-artifact@v8
+        with:
+          name: sources
+          path: sources
+      - run: ./package.sh sources "$AREA" "$AREA.zip"
         env:
           AREA: ${{ matrix.area }}
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.area }}
+          name: package-${{ matrix.area }}
           path: ${{ matrix.area }}.zip
           compression-level: 0
           retention-days: 3
@@ -76,6 +95,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: packages
+          pattern: package-*
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
