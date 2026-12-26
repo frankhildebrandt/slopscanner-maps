@@ -14,6 +14,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
+      # Then only the failed packages have to be run again.
+      fail-fast: false
       # Geofabrik offers its extracts for free, so only a few are downloaded at the same time.
       max-parallel: 3
       matrix:
