@@ -10,7 +10,7 @@ sources=$2
 
 # The file gets its name only when it is complete, so a broken download is never taken for an extract.
 download() {
-  curl --fail --silent --show-error --location --retry 5 --output "$2.part" "$1"
+  curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$2.part" "$1"
   mv "$2.part" "$2"
 }
 
